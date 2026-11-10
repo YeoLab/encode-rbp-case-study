@@ -17,10 +17,12 @@ jobs:
     env:
       MPLBACKEND: Agg
       PYTHONDONTWRITEBYTECODE: "1"
-      MPLCONFIGDIR: ${{ runner.temp }}/matplotlib
-      TMPDIR: ${{ runner.temp }}
-      COVERAGE_FILE: ${{ runner.temp }}/unit-tests.coverage
     steps:
+      - name: Set test scratch paths
+        run: |
+          echo "MPLCONFIGDIR=$RUNNER_TEMP/matplotlib" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "COVERAGE_FILE=$RUNNER_TEMP/unit-tests.coverage" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
