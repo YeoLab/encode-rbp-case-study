@@ -121,7 +121,7 @@ To run all seven from a terminal: `bash run_workflow.sh`.
 
 ## Rerunning
 
-Every download is cached, and large files are checked against their checksums once. A finished rMATS run is reused when its annotation, `--libType` and rMATS version match. A finished splice map is reused when all its outputs are newer than its event lists; event lists are only rewritten when their content changes.
+Every download is cached, and large files are checked against their checksums once. A finished rMATS run is reused when its annotation, `--libType` and rMATS version match. A finished splice map is reused when its recorded BAM and bigWig inputs are unchanged and all its outputs are newer than its event lists; event lists are only rewritten when their content changes. Existing maps and bigWigs without input records are regenerated once.
 
 ## Files
 

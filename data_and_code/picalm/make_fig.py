@@ -136,7 +136,7 @@ axa.text(IX + IW / 2, -1.2, "numbers = workflow notebooks 01–07", fontsize=5.0
          style="italic")
 
 
-# ---------- b, c: Coordinate View rows (same seven eCLIP experiments) with the isoform track, one panel per exon ----------
+# ---------- b, c: Coordinate View rows for three QKI eCLIP experiments and the isoform track ----------
 _pb = G[1, :].get_position(fig)
 BX0, BW, CX0, CW = 0.25, 0.42, 0.715, 0.265
 axb = fig.add_axes([BX0, _pb.y0, BW, _pb.height - 0.035])
@@ -237,7 +237,7 @@ if n_short:
     axb.text(85989800 + 15, ylanes[0] + 0.5, f"+{n_short} use a 129-nt form (alt. 3′ss)", fontsize=4.6, color=MUTED,
              ha="right", va="center")
 axb.set_xlabel("chr11 (GRCh38), drawn 5′ → 3′ on the minus strand", fontsize=6.2)
-axc.set_xlabel("chr11, 5′ → 3′, 11.6 kb downstream of b", fontsize=6.2)
+axc.set_xlabel("chr11, 5′ → 3′, 12.2 kb downstream of b", fontsize=6.2)
 _tb = axb.get_position(); _tc = axc.get_position()
 letter(0.015, _tb.y1 + 0.012, "b"); letter(_tc.x0 - 0.03, _tc.y1 + 0.012, "c")
 fig.text(_tb.x0 - 0.2, _tb.y1 + 0.022, "150-nt exon: QKI binds upstream", fontsize=6.8, fontweight="bold",

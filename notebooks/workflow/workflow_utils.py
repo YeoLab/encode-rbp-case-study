@@ -76,6 +76,7 @@ SETS = ["included-upon-knockdown", "excluded-upon-knockdown", "native-cassette-b
 EXCLUDED_GENES = {"ENSG00000151923"}
 # rbp-maps draws its background subsets with Python's random module; a fixed seed makes the band reproducible.
 PERMUTATION_SEED = 0
+MAP_CACHE_VERSION = 1
 
 # Lite mode (free Google Colab): small BAMs that keep only the reads these analyses use, from lite_data/
 # (made once by make_lite_data.py from the full data). Turned on by colab_setup.setup(..., lite=True).
@@ -608,9 +609,27 @@ def map_outputs(map_dir, subject, kd_key, rep, lists):
 
 
 def map_is_finished(map_dir, subject, kd_key, rep, lists):
-    """True if every output of a splice map exists and is newer than its event lists."""
+    """True if a permutation map and its recorded BAM/bigWig inputs are unchanged."""
+    png = map_png(map_dir, subject, kd_key, rep)
+    stamp = Path(str(png) + ".settings.json")
+    if not stamp.exists():
+        return False
+    try:
+        settings = json.loads(stamp.read_text())
+        if settings.get("version") != MAP_CACHE_VERSION or settings.get("sigtest") != "permutation":
+            return False
+        if any(_file_identity(Path(p)) != identity for p, identity in settings["inputs"].items()):
+            return False
+    except (OSError, ValueError, KeyError):
+        return False
     newest_list = max(p.stat().st_mtime for p in lists.values())
     return all(p.exists() and p.stat().st_mtime > newest_list for p in map_outputs(map_dir, subject, kd_key, rep, lists))
+
+
+def _file_identity(path):
+    """Size and modification time of an input used to decide whether a cached track or map is still valid."""
+    stat = path.stat()
+    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns}
 
 
 def has_read1(path, n=200_000):
@@ -691,6 +710,20 @@ def signal_tracks(bam, background_list, signal_dir, threads=4, library=None):
     pos = str(signal_dir / Path(bam).name.replace(".bam", ".norm.pos.bw"))
     neg = str(signal_dir / Path(bam).name.replace(".bam", ".norm.neg.bw"))
     out = {"bam": str(bam), "pos": pos, "neg": neg, "sense_fraction": round(frac, 3), "reads_checked": n}
+    stamp = Path(pos + ".settings.json")
+    settings = {"version": MAP_CACHE_VERSION, "bam": str(Path(bam).resolve()),
+                "bam_identity": _file_identity(Path(bam)), "direction": direction,
+                "library": {k: int(v) for k, v in library.items()} if library is not None else None}
+    try:
+        recorded = json.loads(stamp.read_text()) if stamp.exists() else {}
+        reusable = (stamp.exists() and Path(pos).exists() and Path(neg).exists()
+                    and recorded.get("settings") == settings
+                    and recorded.get("outputs") == {p: _file_identity(Path(p)) for p in (pos, neg)})
+    except (OSError, ValueError):
+        reusable = False
+    if not reusable:
+        for path in (Path(pos), Path(neg), stamp):
+            path.unlink(missing_ok=True)
     if library is None:
         plot_map.ensure_density_bigwigs(bam=bam, pos_bw=pos, neg_bw=neg, genome_file=str(sizes), direction=direction,
                                         makebigwigfiles_cmd=None, makebigwigfiles_extra_args="",
@@ -699,6 +732,8 @@ def signal_tracks(bam, background_list, signal_dir, threads=4, library=None):
         if not (Path(pos).exists() and Path(neg).exists()):
             _bigwigs_scaled(bam, pos, neg, sizes, direction, library["mapped_F260"])
         out["mapped"] = int(library["mapped_records"])
+    stamp.write_text(json.dumps({"settings": settings,
+                                 "outputs": {p: _file_identity(Path(p)) for p in (pos, neg)}}, sort_keys=True) + "\n")
     return out
 
 
@@ -748,6 +783,10 @@ def run_splice_map(ip, inp, lists, png, sigtest="permutation"):
         for handle in (getattr(rd, "pos", None), getattr(rd, "neg", None), getattr(rd, "bam", None)):
             if handle is not None:
                 handle.close()
+    inputs = {str(Path(p).resolve()): _file_identity(Path(p))
+              for track in (ip, inp) for p in (track["bam"], track["pos"], track["neg"])}
+    Path(str(png) + ".settings.json").write_text(json.dumps(
+        {"version": MAP_CACHE_VERSION, "sigtest": sigtest, "inputs": inputs}, sort_keys=True) + "\n")
     return png
 
 

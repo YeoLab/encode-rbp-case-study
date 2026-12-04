@@ -28,11 +28,13 @@ There are three ways in, from quickest to most complete.
 
 Large files (BAMs, bigWigs, rMATS runs) are not stored here; the notebooks download or compute them into `data/` (ignored by git), or into the folder `CASE_STUDY_DATA` points to.
 
+The [reproducibility audit](REPRODUCIBILITY_AUDIT.md) records the checks against the results, figure, and manuscript, along with the scope limit of the verification.
+
 ## Data sources
 
 - RBP-ARK (Skipper 2.0.0): reproducible enriched windows and deduplicated eCLIP BAMs for QKI_K562_5007 (ENCORE2), QKI_K562_ENCSR366YOG and QKI_HepG2_ENCSR570WLM (ENCODE3).
 - ENCODE: QKI shRNA knockdown RNA-seq (ENCSR256PLH, K562; ENCSR330YOU, HepG2) and non-target controls (ENCSR344XID, ENCSR603TCV), with ENCODE's rMATS and DESeq2 outputs.
-- GENCODE v40 annotation throughout; rMATS-turbo 4.3.0 (`--libType fr-firststrand`) on the hg19 knockdown BAMs, lifted to GRCh38.
+- GENCODE v40 for the rMATS-turbo 4.3.0 rerun (`--libType fr-firststrand`) and figure isoforms. The initial candidate screen uses ENCODE's released rMATS tables, which were computed with GENCODE v19. The hg19 skipped-exon events are lifted to GRCh38 for the splice maps.
 
 ## License
 

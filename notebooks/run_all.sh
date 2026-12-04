@@ -17,6 +17,7 @@ STATUS="$LOGS/status.tsv"
 log() { printf "%s\t%s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$STATUS"; }
 command -v jupyter >/dev/null || { echo "jupyter not found: activate the encode-rbp-case-study environment first"; exit 1; }
 for t in rmats.py rmats2sashimiplot samtools bedtools bedGraphToBigWig; do command -v $t >/dev/null || { echo "$t not found: wrong environment?"; exit 1; }; done
+KEEP_AWAKE=""; command -v caffeinate >/dev/null && KEEP_AWAKE="caffeinate -i"
 
 log "start (sigtest=${RBPMAPS_SIGTEST:-permutation}, source=${SE_SOURCE:-rerun}, from=${FROM:-01})"
 while [ "${FROM:-01}" != "00" ] && [ ! -s ../figures/data/picalm_locus.json ]; do
@@ -27,7 +28,7 @@ FROM=${FROM:-01}
 for nb in 00_screen_and_locus 01_download_shrna_bams 02_run_rmats 03_panel_c_sashimi 04_eclip_rbp_maps 05_window_maps_optional; do
   [[ "${nb:0:2}" < "$FROM" ]] && { log "skipping $nb (FROM=$FROM)"; continue; }
   log "running $nb"
-  if caffeinate -i jupyter nbconvert --to notebook --execute --inplace \
+  if $KEEP_AWAKE jupyter nbconvert --to notebook --execute --inplace \
        --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3 "$nb.ipynb" > "$LOGS/$nb.log" 2>&1; then
     log "finished $nb"
   else
